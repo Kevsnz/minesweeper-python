@@ -1,6 +1,7 @@
-import random
 import dataclasses
+import random
 import time
+from itertools import product
 from typing import Iterable
 
 MAX_MINES_PCT = 0.5
@@ -10,22 +11,24 @@ MAX_FIELD_SIZE = 64
 
 @dataclasses.dataclass
 class Cell:
-    content: int  # 0 - no mines around, 8 - 8 mines around, -1 - mine, -2 - exploded mine
+    content: (
+        int  # 0 - no mines around, 8 - 8 mines around, -1 - mine, -2 - exploded mine
+    )
     state: int  # 0 - hidden, 1 - revealed, 2 - flagged, 3 - false flagged
 
 
-_field: list[list[Cell]] = None
+_field: list[list[Cell]] | None = None
 _width: int = 9
 _height: int = 9
 _mine_count: int = 0
 _flags_count: int = 0
 _revealed_count: int = 0
-_start_time: float = None
+_start_time: float | None = None
 _victory: bool = False
 _game_over: bool = False
-_game_finish_time: int = None
+_game_finish_time: int | None = None
 
-_preview_pos: tuple[int, int] = None
+_preview_pos: tuple[int, int] | None = None
 
 
 def get_field_width() -> int:
@@ -64,11 +67,17 @@ def start_game(width: int, height: int, mine_count: int):
     global _width, _height, _field, _mine_count, _flags_count, _revealed_count, _start_time, _victory, _game_over, _game_finish_time, _preview_pos
 
     if width < MIN_FIELD_SIZE or height < MIN_FIELD_SIZE:
-        raise ValueError(f'Requested field size is too small.\nMinimum dimension is {MIN_FIELD_SIZE}')
+        raise ValueError(
+            f"Requested field size is too small.\nMinimum dimension is {MIN_FIELD_SIZE}"
+        )
     if width > MAX_FIELD_SIZE or height > MAX_FIELD_SIZE:
-        raise ValueError(f'Requested field size is too big.\nMaximum dimension is {MAX_FIELD_SIZE}')
+        raise ValueError(
+            f"Requested field size is too big.\nMaximum dimension is {MAX_FIELD_SIZE}"
+        )
     if mine_count > width * height * MAX_MINES_PCT:
-        raise ValueError(f'Requested mine count is too large.\n Mine count cannot exceed cell count times {MAX_MINES_PCT}')
+        raise ValueError(
+            f"Requested mine count is too large.\n Mine count cannot exceed cell count times {MAX_MINES_PCT}"
+        )
 
     _width = width
     _height = height
@@ -96,25 +105,16 @@ def start_game(width: int, height: int, mine_count: int):
     _preview_pos = None
 
 
+n_matrix = product([-1, 0, 1], repeat=2)
+
+
 def iter_neighbors(x: int, y: int) -> Iterable[tuple[int, int]]:
-    if y > 0:
-        yield x, y - 1
-    if y < _height - 1:
-        yield x, y + 1
-
-    if x > 0:
-        yield x - 1, y
-        if y > 0:
-            yield x - 1, y - 1
-        if y < _height - 1:
-            yield x - 1, y + 1
-
-    if x < _width - 1:
-        yield x + 1, y
-        if y > 0:
-            yield x + 1, y - 1
-        if y < _height - 1:
-            yield x + 1, y + 1
+    return (
+        (x + dx, y + dy)
+        for (dx, dy) in n_matrix
+        if (dx, dy) != (0, 0)
+        if 0 <= x <= _width and 0 <= y <= _height
+    )
 
 
 def _count_neighbor_mines(x: int, y: int) -> int:
